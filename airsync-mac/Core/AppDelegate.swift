@@ -37,7 +37,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Initialize Quick Share
         _ = QuickShareManager.shared
-        
+
+        // Register all app shortcuts' global (KeyboardShortcuts/Carbon) handlers, enabled per
+        // the user's chosen scope. Carbon hotkey registration — unlike an NSEvent global
+        // monitor — doesn't require Accessibility permission.
+        ShortcutManager.registerIfNeeded()
+
+        // Require holding Cmd+Q instead of a single press to quit
+        QuitHoldManager.registerIfNeeded()
+
         // Register Services Provider
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
@@ -46,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         if !urls.isEmpty {
             QuickShareManager.shared.transferURLs = urls
-            QuickShareManager.shared.startDiscovery(autoTargetName: nil)
+            QuickShareManager.shared.startDiscovery(autoTargetName: AppState.shared.device?.name)
             AppState.shared.showingQuickShareTransfer = true
         }
     }

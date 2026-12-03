@@ -60,7 +60,7 @@ extension WebSocketServer {
             
             let isPrimary = (sessionId == primary)
             if isPrimary && !isStale {
-                let isWeak = timeSinceLastActivity > 10
+                let isWeak = timeSinceLastActivity > 12
                 DispatchQueue.main.async {
                     if AppState.shared.isConnectionWeak != isWeak {
                         AppState.shared.isConnectionWeak = isWeak
@@ -105,10 +105,10 @@ extension WebSocketServer {
                             return
                         }
                         
-                        AppState.shared.disconnectDevice()
+                        AppState.shared.disconnectDevice(manual: false)
                         ADBConnector.disconnectADB()
                         AppState.shared.adbConnected = false
-                        
+
                         self.lock.lock()
                         self.isRestarting = false
                         self.lock.unlock()

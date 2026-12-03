@@ -174,30 +174,23 @@ class WebSocketServer: ObservableObject {
 
                 guard let data = decryptedData, !data.isEmpty else { return }
 
+                self.lock.lock()
+                self.lastActivity[ObjectIdentifier(session)] = Date()
+                self.lock.unlock()
+                DispatchQueue.main.async {
+                    if AppState.shared.isConnectionWeak {
+                        AppState.shared.isConnectionWeak = false
+                    }
+                }
+
                 do {
                     let message = try self.jsonDecoder.decode(Message.self, from: data)
+                    if message.type == .pong { return }
                     if message.type == .status {
                         // Pong / keepalive check
                         if let dict = message.data.value as? [String: Any],
                            (dict["type"] as? String) == "pong" {
-                            self.lock.lock()
-                            self.lastActivity[ObjectIdentifier(session)] = Date()
-                            self.lock.unlock()
-                            DispatchQueue.main.async {
-                                if AppState.shared.isConnectionWeak {
-                                    AppState.shared.isConnectionWeak = false
-                                }
-                            }
                             return
-                        }
-                    }
-
-                    self.lock.lock()
-                    self.lastActivity[ObjectIdentifier(session)] = Date()
-                    self.lock.unlock()
-                    DispatchQueue.main.async {
-                        if AppState.shared.isConnectionWeak {
-                            AppState.shared.isConnectionWeak = false
                         }
                     }
 
@@ -255,7 +248,7 @@ class WebSocketServer: ObservableObject {
                 
                 if wasPrimary {
                     DispatchQueue.main.async {
-                        AppState.shared.disconnectDevice()
+                        AppState.shared.disconnectDevice(manual: false)
                         ADBConnector.disconnectADB()
                         AppState.shared.adbConnected = false
                         // Guard against cascading restarts from multiple disconnected callbacks
